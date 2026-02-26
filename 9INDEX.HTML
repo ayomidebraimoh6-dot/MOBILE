@@ -1,0 +1,222 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2685.3">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="en"&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;Invoice Engine | Mobile Pro&lt;/title&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/react@18/umd/react.development.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://unpkg.com/@babel/standalone/babel.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&amp;display=swap');<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.no-scrollbar::-webkit-scrollbar { display: none; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }</p>
+<p class="p2"><span class="Apple-converted-space">        </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>/* Ensures the A4 stays proportional while scaling for mobile views */</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.invoice-container { transform-origin: top center; }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body class="bg-slate-50"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div id="root"&gt;&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script type="text/babel"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const { useState, useEffect, useRef } = React;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>const CURRENCIES = { "USD": "$", "CAD": "$", "EUR": "€", "GBP": "£" };</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const TAX_RATES = {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>"Canada": { "AB": 0.05, "BC": 0.12, "ON": 0.13, "QC": 0.14975 },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>"USA": { "NY": 0.04, "CA": 0.0725, "TX": 0.0625, "FL": 0.06 }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>const App = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [items, setItems] = useState([{ desc: '', qty: 1, price: 0 }]);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [profile, setProfile] = useState(() =&gt; JSON.parse(localStorage.getItem('biz_profile')) || { name: '', address: '', logo: '', themeColor: '#2563eb', notes: 'Thank you for your business!' });</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [invoiceDetails, setInvoiceDetails] = useState({ num: 'INV-1001', date: new Date().toISOString().split('T')[0] });</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [taxSetup, setTaxSetup] = useState({ isManual: false, country: 'Canada', region: 'ON', manualRate: 0 });</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [currency, setCurrency] = useState('USD');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [isEditorOpen, setIsEditorOpen] = useState(true);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const [totals, setTotals] = useState({ sub: 0, tax: 0, grand: 0, rate: 0 });</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const invoiceRef = useRef();</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const rate = taxSetup.isManual ? (taxSetup.manualRate / 100) : (TAX_RATES[taxSetup.country]?.[taxSetup.region] || 0);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const sub = items.reduce((acc, item) =&gt; acc + (item.qty * item.price), 0);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const taxTotal = sub * rate;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>setTotals({ sub, tax: taxTotal, grand: sub + taxTotal, rate });</p>
+<p class="p1"><span class="Apple-converted-space">                </span>localStorage.setItem('biz_profile', JSON.stringify(profile));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}, [items, taxSetup, profile]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const downloadPDF = async () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const element = invoiceRef.current;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const canvas = await html2canvas(element, { scale: 2, useCORS: true, logging: false });</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const imgData = canvas.toDataURL('image/png');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const pdf = new jspdf.jsPDF('p', 'mm', 'a4');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const width = pdf.internal.pageSize.getWidth();</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const height = (canvas.height * width) / canvas.width;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>pdf.addImage(imgData, 'PNG', 0, 0, width, height);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>pdf.save(`${invoiceDetails.num}.pdf`);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="flex flex-col h-screen overflow-hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{/* MOBILE HEADER */}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div className="bg-white border-b p-4 flex justify-between items-center z-50 shadow-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="flex items-center gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-black text-xs" style={{backgroundColor: profile.themeColor}}&gt;K&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span className="font-black tracking-tighter text-slate-800"&gt;INVOICE ENGINE&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>onClick={() =&gt; setIsEditorOpen(!isEditorOpen)}</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>className="bg-slate-100 px-4 py-2 rounded-full text-xs font-bold text-slate-600 border border-slate-200"</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>{isEditorOpen ? '👁️ View' : '✍️ Edit'}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>{/* SIDEBAR / EDITOR */}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className={`${isEditorOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'} absolute lg:relative z-40 w-full lg:w-[400px] h-full bg-white border-r overflow-y-auto transition-transform duration-300 ease-in-out p-5 no-scrollbar`}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4"&gt;Business &amp; Brand&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="space-y-3 mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;input className="w-full p-3 bg-slate-50 border rounded-xl text-sm outline-none focus:border-blue-500" placeholder="Business Name" value={profile.name} onChange={e =&gt; setProfile({...profile, name: e.target.value})} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;textarea className="w-full p-3 bg-slate-50 border rounded-xl text-sm h-20 outline-none focus:border-blue-500 resize-none" placeholder="Address, Contact, Tax ID" value={profile.address} onChange={e =&gt; setProfile({...profile, address: e.target.value})} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div className="flex items-center gap-4 p-3 bg-slate-50 border rounded-xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex-1"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;label className="text-[10px] font-bold text-slate-400 block mb-1"&gt;THEME COLOR&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input type="color" className="w-full h-8" value={profile.themeColor} onChange={e =&gt; setProfile({...profile, themeColor: e.target.value})} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex-1"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;label className="text-[10px] font-bold text-slate-400 block mb-1"&gt;LOGO&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input type="file" className="text-[10px] w-full" onChange={e =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>const reader = new FileReader();</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>reader.onload = () =&gt; setProfile({...profile, logo: reader.result});</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>if(e.target.files[0]) reader.readAsDataURL(e.target.files[0]);</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>}} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4"&gt;Line Items&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="space-y-3 mb-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>{items.map((item, i) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div key={i} className="p-3 bg-slate-50 border rounded-xl flex flex-wrap gap-2 relative"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input className="w-full p-2 bg-white border rounded text-xs" placeholder="Description" value={item.desc} onChange={e =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>const n = [...items]; n[i].desc = e.target.value; setItems(n);</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>}} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input className="flex-1 p-2 bg-white border rounded text-xs font-bold" type="number" placeholder="Qty" value={item.qty} onChange={e =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>const n = [...items]; n[i].qty = parseFloat(e.target.value) || 0; setItems(n);</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>}} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input className="flex-1 p-2 bg-white border rounded text-xs font-bold" type="number" placeholder="Price" value={item.price} onChange={e =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>const n = [...items]; n[i].price = parseFloat(e.target.value) || 0; setItems(n);</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>}} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;button onClick={() =&gt; setItems(items.filter((_, idx) =&gt; idx !== i))} className="text-red-400 text-xs font-bold px-2"&gt;Remove&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;button onClick={() =&gt; setItems([...items, {desc: '', qty: 1, price: 0}])} className="w-full py-3 border-2 border-dashed border-slate-200 text-slate-400 rounded-xl text-xs font-bold hover:bg-slate-50"&gt;+ Add Item&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4"&gt;Notes &amp; Terms&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;textarea className="w-full p-3 bg-slate-50 border rounded-xl text-sm h-24 outline-none mb-6 resize-none" placeholder="Payment terms, notes..." value={profile.notes} onChange={e =&gt; setProfile({...profile, notes: e.target.value})} /&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;button onClick={downloadPDF} className="w-full py-4 rounded-2xl text-white font-black text-sm shadow-lg mb-20 transition-transform active:scale-95" style={{backgroundColor: profile.themeColor}}&gt;EXPORT PDF&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                        </span>{/* PREVIEW AREA */}</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div className="flex-1 bg-slate-200 overflow-auto p-4 flex justify-center items-start lg:items-center no-scrollbar"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div className="invoice-container scale-[0.45] md:scale-[0.7] lg:scale-[0.85] origin-top md:origin-center shrink-0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div ref={invoiceRef} className="bg-white w-[794px] min-h-[1123px] shadow-2xl p-16 flex flex-col relative text-slate-900"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex justify-between items-start mb-16"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>{profile.logo ? &lt;img src={profile.logo} className="h-16 mb-4 object-contain" /&gt; : &lt;div className="h-16 w-16 bg-slate-100 rounded mb-4" /&gt;}</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;h1 className="text-6xl font-black italic tracking-tighter" style={{color: profile.themeColor}}&gt;INVOICE&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div className="text-right"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;h2 className="font-black text-xl mb-1 uppercase tracking-tight"&gt;{profile.name || 'YOUR BUSINESS'}&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="text-xs text-slate-400 whitespace-pre-line leading-relaxed"&gt;{profile.address || 'Address line 1\nCity, Country'}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex gap-10 mb-16 text-[10px] font-black uppercase tracking-widest text-slate-400"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="mb-1"&gt;Invoice Number&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="text-slate-900 text-sm"&gt;# {invoiceDetails.num}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="mb-1"&gt;Date of Issue&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="text-slate-900 text-sm"&gt;{invoiceDetails.date}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;table className="w-full mb-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;tr className="border-b-4 border-slate-900 text-[10px] font-black uppercase tracking-widest text-slate-400"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;th className="py-4 text-left"&gt;Description&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;th className="py-4 text-center"&gt;Qty&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;th className="py-4 text-right"&gt;Price&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;th className="py-4 text-right"&gt;Total&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>{items.map((item, i) =&gt; (</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;tr key={i} className="border-b border-slate-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                    </span>&lt;td className="py-6 font-bold text-sm uppercase"&gt;{item.desc || 'New Item'}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                    </span>&lt;td className="py-6 text-center text-sm font-medium"&gt;{item.qty}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                    </span>&lt;td className="py-6 text-right text-sm font-medium"&gt;{CURRENCIES[currency]}{item.price.toFixed(2)}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                    </span>&lt;td className="py-6 text-right font-black italic"&gt;{CURRENCIES[currency]}{(item.qty * item.price).toFixed(2)}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>))}</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/table&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="flex justify-between items-end mt-12 pt-8 border-t border-slate-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div className="max-w-[400px]"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2"&gt;Terms &amp; Notes&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;p className="text-xs text-slate-500 italic leading-relaxed"&gt;{profile.notes}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;div className="w-[300px] p-8 rounded-3xl text-white shadow-xl" style={{backgroundColor: profile.themeColor}}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;div className="flex justify-between text-[10px] font-bold opacity-60 mb-2"&gt;&lt;span&gt;SUBTOTAL&lt;/span&gt;&lt;span&gt;{CURRENCIES[currency]}{totals.sub.toFixed(2)}&lt;/span&gt;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;div className="flex justify-between text-[10px] font-bold opacity-60 mb-6"&gt;&lt;span&gt;TAX ({(totals.rate * 100).toFixed(1)}%)&lt;/span&gt;&lt;span&gt;{CURRENCIES[currency]}{totals.tax.toFixed(2)}&lt;/span&gt;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;div className="flex justify-between items-end border-t border-white/20 pt-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;span className="text-xs font-medium"&gt;TOTAL&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                                </span>&lt;span className="text-4xl font-black italic tracking-tighter"&gt;{CURRENCIES[currency]}{totals.grand.toFixed(2)}&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                                    </span></p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div className="mt-20 pt-8 border-t border-slate-50 flex justify-between items-center opacity-30"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span className="text-[8px] font-bold tracking-[0.3em] uppercase"&gt;Engineered by Kadian Technologies&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span className="text-[10px] font-black italic"&gt;PRO SERIES V4.5&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>};</p>
+<p class="p1"><span class="Apple-converted-space">        </span>ReactDOM.createRoot(document.getElementById('root')).render(&lt;App /&gt;);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
